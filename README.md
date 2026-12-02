@@ -89,6 +89,7 @@ Close the old desktop and stop its local service before switching builds so the 
 ## Checks
 
 ```powershell
+pnpm check:fast  # typecheck + isolated domain checks; use this while editing
 pnpm typecheck
 pnpm test:productivity
 node scripts/build-service.mjs
@@ -100,6 +101,8 @@ node scripts/test_habits_service.mjs
 pnpm package
 pnpm test:desktop
 ```
+
+`pnpm check:fast` is the edit-loop gate. The remaining commands verify the compiled service, packaging, and the packaged desktop app.
 
 The storage, live-service, and desktop checks use isolated data. The desktop smoke test launches the extracted package and exercises capture in both directions with the CLI, plus navigation through the productivity pages.
 

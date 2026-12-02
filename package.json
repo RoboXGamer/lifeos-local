@@ -11,6 +11,7 @@
     "package": "node scripts/build-service.mjs && hutch electrobun build --env=stable && node scripts/stage-windows-installer.mjs",
     "preview": "vite preview",
     "check": "pnpm typecheck",
+    "check:fast": "pnpm typecheck && pnpm test:productivity",
     "typecheck": "tsc --noEmit",
     "test:productivity": "bun scripts/test_productivity.mjs",
     "test:desktop": "node scripts/test_desktop_cli.mjs"
