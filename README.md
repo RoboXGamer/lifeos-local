@@ -26,9 +26,15 @@ The `lifeos` executable acts as both CLI and service launcher. It starts or disc
 
 For Windows development and packaging, install:
 
-- Node.js 22.12 or newer and pnpm (the project pins pnpm 12.15.0).
-- Hutch on `PATH` and the Windows WebView2 runtime. Hutch resolves the Electrobun and Zig versions pinned by the project.
-- [Bun](https://bun.com/) to compile the service executable.
+- Node.js 22.12 or newer and pnpm 12.15.0 (pinned through `packageManager`).
+- The Windows WebView2 runtime and Hutch on `PATH`. Install Hutch with:
+
+  ```powershell
+  & ([scriptblock]::Create((irm https://hutch.blackboard.sh/hutch/install.ps1)))
+  ```
+
+  The `@hutch` pragma in `hutch.config.ts` selects Hutch 0.31.0, which resolves the Electrobun 2.0.8 and Zig 0.17.0 versions pinned by the project.
+- [Bun](https://bun.com/) 1.4 or newer to compile the service executable.
 - [uv](https://docs.astral.sh/uv/) for the Python utility scripts.
 
 ## Run the desktop app
