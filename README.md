@@ -26,7 +26,7 @@ The `lifeos` executable acts as both CLI and service launcher. It starts or disc
 
 For Windows development and packaging, install:
 
-- Node.js 22.12 or newer and pnpm (the project pins pnpm 12.4.1).
+- Node.js 22.12 or newer and pnpm (the project pins pnpm 12.15.0).
 - Hutch on `PATH` and the Windows WebView2 runtime. Hutch resolves the Electrobun and Zig versions pinned by the project.
 - [Bun](https://bun.com/) to compile the service executable.
 - [uv](https://docs.astral.sh/uv/) for the Python utility scripts.
@@ -99,7 +99,7 @@ The storage, live-service, and desktop checks use isolated data. The desktop smo
 
 ## In-app updates
 
-Electrobun 2.0.7 provides the updater for the Zig desktop shell. Set the update host and version when packaging a release.
+Electrobun 2.0.8 provides the updater for the Zig desktop shell. Set the update host and version when packaging a release.
 
 ```powershell
 $env:LIFEOS_RELEASE_URL = "https://downloads.example.com/lifeos"
