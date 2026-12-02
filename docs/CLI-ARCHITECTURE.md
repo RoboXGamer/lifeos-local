@@ -1,30 +1,24 @@
-# CLI and desktop: local service design
+# Desktop, CLI, and local service
 
-## Goal
+The Windows desktop and CLI share one Bun service per data directory. The service owns the SQLite connection, domain validation, writes, and background scheduling. Desktop and CLI actions therefore use the same rules and records.
 
-Run LifeOS as an offline-first local service with desktop and command-line clients. Both clients use the same database, domain operations and validation. The desktop receives committed changes over a persistent connection while open. The CLI must work when the desktop window is closed.
+## Startup and service lifetime
 
-## Existing app and Solid 2
+- `lifeos.exe` doubles as the CLI and the service launcher. [The launcher](../server/launcher.mjs) discovers a running service through `service.json` in the data directory. It checks the PID and makes an authenticated request before reusing the service. When needed, it starts a detached `serve` process that uses a lock file to coordinate startup and listens on a dynamic `127.0.0.1` port.
+- [The Zig shell](../src/main.zig) calls `lifeos connection` and opens the Solid 2 interface in WebView2 through `/auth`. [The service middleware](../src/server/middleware.ts) exchanges the startup token for an HTTP-only session cookie. The CLI uses the token as a bearer credential on `/api`. `service.json` and the output of `lifeos connection` contain that credential.
+- Closing the desktop leaves the service running. Recurrence and automations run while the service is active and catch up as applicable when it restarts. `lifeos stop` shuts down the service for the selected data directory. Discovery reuses a reachable service without a build compatibility check, so stop the old service before switching builds.
+- Packaged builds serve bundled client assets. `pnpm dev:desktop` loads Vite at `127.0.0.1:1420` and [proxies](../vite.config.ts) `/auth`, `/api`, and `/_server` to the local service. Set `LIFEOS_DEV_DATA_DIR` for an isolated development profile and `LIFEOS_DATA_DIR` for a CLI invocation targeting that profile.
 
-This section records the design starting point. The current `dev` implementation uses Solid Start server functions and the local service; the earlier Tauri SQL transaction path has been removed. The service retains the existing SQLx migration table and checksums for database compatibility.
+## Writes and live updates
 
-The app currently ships as a Vite SPA inside Tauri, with domain operations in `src/local/api.ts` and SQLite accessed through the Tauri SQL plugin. The transaction wrapper holds a Rust SQLite connection while TypeScript mutation code runs. This works in a WebView, but it cannot be called directly by a standalone server or CLI. Sharing only the SQLite file would duplicate validation and mutation behavior.
+[The backend](../server/backend.mjs) maps CLI requests and Solid server functions to the shared [domain API](../src/local/api.ts). [Storage](../server/storage.mjs) runs SQLite transactions and checks the checksums in `_sqlx_migrations` before applying new [migrations](../server/migrations). The default Windows database is `%APPDATA%\dev.a5in.lifeos\lifeos.db`.
 
-The installed Solid 2 RC18 includes `live()` server functions and async iterable subscriptions. The installed Vite plugin can compile server functions and exposes `virtual:solid-server-function-handler` for a production host. Enabling them requires a server build and request handler; the existing SPA configuration does not provide either. `live()` supplies a long-lived read with reconnect behavior, not database transactions, process management, local authentication or automatic change detection.
+The service sends an initial snapshot and publishes updated snapshots after mutations and scheduler changes. Each snapshot carries a service epoch and revision. The UI subscribes through [Solid's `live()` server function](../src/local/server-functions.ts) and applies snapshots to its [reactive store](../src/local/store.ts) through an async memo. A CLI capture can appear in an open desktop window without a refresh. Desktop mutations also receive the updated snapshot in their response.
 
-## Intended shape
+## CLI contract
 
-- A single local service owns domain operations, SQLite migration and transactions. Move the existing rules to a shared server-side core; use the same core from every command, rather than reimplementing them in the CLI.
-- The desktop client connects to the local service and consumes a live snapshot or change stream using Solid 2's async primitives. On reconnect, obtain a fresh authoritative snapshot before applying subsequent changes; mutations and live updates must not expose partial transactions.
-- The CLI talks to the same service for reads and writes, starts or discovers it when the window is closed, and has usable `--help`, errors, exit codes, and JSON output.
-- Keep the database at the existing Windows app-config path, preserve SQLx migration records and applied checksums, and protect existing data during the migration from the Tauri SQL plugin. Test migration from a copy of a real existing schema, never against personal data.
-- Keep the service on the local machine. Define a per-user authenticated connection and origin policy, protect discovery credentials, prevent competing service instances, and handle stale discovery information, startup races and incompatible versions.
-- Include the server and CLI in installer and updater artifacts, and make process shutdown, recovery and uninstall behavior explicit. No developer runtime should be required on the installed machine.
+Run `lifeos help` for the named commands. Data commands default to the active workspace and accept `--workspace ID`. With `--json`, successful data commands write JSON to stdout. Failures write a message to stderr and exit nonzero. Run `help` and `stop` as standalone commands.
 
-## Verification gates
+`lifeos query QUERY_NAME [ARGS_JSON]` and `lifeos run OPERATION_NAME ARGS_JSON` accept JSON objects and supply the chosen workspace ID. `run` is limited to the productivity feature namespaces. Dedicated commands cover item capture, completion, archive, and restore. The workspace argument alone does not guarantee that every generic selector checks ownership. The [reliability backlog](../TODO.md) tracks scoping, full desktop-to-CLI parity, and retry behavior.
 
-1. Existing database opens unchanged; first-run and concurrent startup apply migrations exactly once.
-2. A CLI write appears in an already open desktop without a focus change or manual refresh; desktop writes are visible to the CLI.
-3. A dropped connection or service restart reconnects and resynchronizes without missing or duplicating state; active clients receive meaningful errors on incompatible versions.
-4. Concurrent writes and injected failures preserve the same transactional invariants as the existing app.
-5. Build and exercise the installed Windows app and CLI, including upgrade and data preservation; separately document anything not tested on another machine.
+See the [README](../README.md) for setup and commands, the [Windows testing guide](WINDOWS-TESTING.md) for acceptance checks, and the [update guide](UPDATES.md) for release and canary testing.

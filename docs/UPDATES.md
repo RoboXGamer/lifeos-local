@@ -1,68 +1,35 @@
-# Updates
+# In-app updates
 
-Life OS updates are served from this machine. There is no release host.
+Electrobun builds the update feed for the Zig desktop shell. The release feed and version come from [the packaging config](../electrobun.config.ts).
 
-## Publish a version
+## Build and publish a Windows x64 update
 
-```bash
-# builds, signs, and writes latest.json
-node scripts/publish-update.mjs --version 0.1.1 --notes "Faster Areas, calmer capture"
+Set the feed directory URL and new version before packaging. Use the same application identifier and channel as the installed build you want to update.
+
+```powershell
+$env:LIFEOS_RELEASE_URL = "https://downloads.example.com/lifeos"
+$env:LIFEOS_RELEASE_VERSION = "0.1.1"
+pnpm package
 ```
 
-- The build is a signed NSIS bundle (`--bundles nsis`) using
-  `~/.tauri/lifeos.key`, or `TAURI_SIGNING_PRIVATE_KEY` when set.
-- Artifacts land in `src-tauri/target/release/bundle/updates/` (gitignored):
-  `LifeOS_<version>_x64-setup.exe`, its `.sig`, and `latest.json`.
-- The repo version is restored after the build, so the app you run locally
-  keeps its old version and will see the published one as an update.
+Upload the feed artifacts from `artifacts/` to that URL. Publish the archive, checksum, and any generated patches before replacing the update manifest so the files it references are already available.
 
-## Serve it
+- `stable-win-x64-LifeOS.tar.zst`
+- `stable-win-x64-checksum.json`
+- `stable-win-x64-update.json`
+- Any generated patch files for this release
 
-```bash
-pnpm update:serve
-```
+Distribute `win-x64-LifeOS-Setup.zip` for the initial install. Extract the entire ZIP before running Setup so the `.installer` payload remains beside the EXE. See [Windows testing](WINDOWS-TESTING.md) for install and persistence checks.
 
-Serves that folder at `http://127.0.0.1:8123/latest.json`. Port 8123 is what
-`plugins.updater.endpoints` in `src-tauri/tauri.conf.json` points at.
+## Use the updater
 
-## Test the flow
+Open **More → Check for updates** in a packaged build configured with a feed. Download the update, save any open edits, and select **Restart to update**. The Zig shell hands the staged update to Electrobun, stops the local service, and exits. The relaunched app uses the same default SQLite database.
 
-1. `pnpm update:serve`
-2. Start the app built with the previous version (`pnpm tauri dev` counts).
-3. The sidebar shows a download button above the avatar.
-4. Open it → **Install update** → download → the NSIS installer runs and the
-   app restarts on the new version.
+## Test with a local canary feed
 
-## Notes
+1. Use a disposable Windows profile. The updater relaunches with the normal user environment, so a session-only `LIFEOS_DATA_DIR` override can be lost on restart.
+2. Set `LIFEOS_RELEASE_URL` to a loopback HTTP feed you control and set `LIFEOS_RELEASE_VERSION` to the older test version. Run `node scripts/build-service.mjs`, then `hutch electrobun build --env=canary`. Keep a copy of the older Setup ZIP and extract it before running Setup.
+3. Install and launch the older canary, then create a record to check after the update. With the same feed URL, set a higher `LIFEOS_RELEASE_VERSION` and repeat the canary build. Serve the newer canary manifest, checksum, archive, and any patches from the feed directory.
+4. Run the in-app update. Confirm it offers the newer version, restarts, opens the existing record, and serves the new build to the matching CLI.
 
-- The endpoint is plain HTTP on localhost, so
-  `plugins.updater.dangerousInsecureTransportProtocol` is `true`. Release builds
-  refuse non-HTTPS endpoints without it. If updates ever come from another
-  machine, prefer HTTPS and turn this off.
-- The signing key is intentionally outside the repo. Keep the matching public
-  key in `plugins.updater.pubkey`.
-- `pnpm update:serve` is a thin wrapper around
-  `uv run --no-project scripts/serve-updates.py <folder> 8123`.
-
-## Troubleshooting
-
-If bundling fails with `failed to bundle project: timeout: global` while
-downloading `nsis-3.13.zip`, the bundler could not reach GitHub. Pre-seed its
-cache instead of retrying:
-
-```bash
-# Windows: %LOCALAPPDATA%\tauri
-TOOLS="$LOCALAPPDATA/tauri"
-mkdir -p "$TOOLS" && cd "$TOOLS"
-curl -LO https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip
-unzip -q nsis-3.13.zip && mv nsis-3.13 NSIS
-mkdir -p NSIS/Plugins/x86-unicode/additional
-curl -L -o NSIS/Plugins/x86-unicode/additional/nsis_tauri_utils.dll \
-  https://github.com/tauri-apps/nsis-tauri-utils/releases/download/nsis_tauri_utils-v0.5.3/nsis_tauri_utils.dll
-```
-
-The bundler checks these exact hashes and then skips the download:
-
-- `nsis-3.13.zip` SHA1 `DB14F8AF2EA346B786C6AE19343F61AAF5E09B8E`
-- `NSIS/NSIS.exe` SHA1 `6D45D4E8CCF18FE1FDAC9164058F356102A2ECF2`
-- `nsis_tauri_utils.dll` SHA1 `75197FEE3C6A814FE035788D1C34EAD39349B860`
+The November 20 build recorded a same-machine canary relaunch with SQLite data intact. Production feed, publisher-signature enforcement, and second-machine acceptance remain open. [Build journey](../journey.md)

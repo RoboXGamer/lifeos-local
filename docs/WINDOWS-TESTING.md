@@ -1,18 +1,34 @@
-# Windows testing installer
+# Windows packaging and acceptance
 
-Build on Windows with Rust, the Windows C++ build tools, Node and pnpm installed:
+Use the [README prerequisites](../README.md#prerequisites) and package from the repository root.
 
 ```powershell
 pnpm install --frozen-lockfile
-pnpm build:msi
+pnpm package
+pnpm test:desktop
 ```
 
-Tauri's WiX bundler creates the MSI under `src-tauri/target/release/bundle/msi/`. The version comes from `src-tauri/tauri.conf.json`; the default architecture is the Rust build target. The build may download WiX. See [Tauri's Windows installer guide](https://v2.tauri.app/distribute/windows-installer/) for prerequisites, including Windows' VBScript optional feature.
+## Artifacts for Windows x64
 
-This testing build does not generate updater artifacts and does not require the Tauri updater signing key. Unless Windows Authenticode signing is separately configured, the MSI is unsigned and Windows may show a warning. An updater signature and a Windows code-signing signature are different things.
+| Use | Artifact |
+| --- | --- |
+| Setup from the build directory | `build/stable-win-x64/LifeOS-Setup.exe` with its neighboring `.installer/` directory |
+| Setup on another machine | Extract `artifacts/win-x64-LifeOS-Setup.zip` and run `LifeOS-Setup.exe` with `.installer/` beside it |
+| Portable app | Extract `artifacts/stable-win-x64-LifeOS.tar.zst` and run `LifeOS/bin/launcher.exe` |
 
-Copy the MSI to the target Windows machine and run it. The installer uses the default WebView2 bootstrapper: if WebView2 is missing, installation requires an internet connection. Launch LifeOS, create an item, close and reopen it, and check persistence, search and archive/restore. Data is local to that machine in `%APPDATA%\dev.a5in.lifeos\lifeos.db`; neither the developer's database nor the signing key is bundled.
+The package includes the Zig shell, the web client, and `Resources/app/lifeos-service/lifeos.exe`. The target machine needs the system WebView2 runtime. The installer and portable app use `%APPDATA%\dev.a5in.lifeos\lifeos.db` by default.
 
-For subsequent tests, record the installed version, install a newer version, and verify that data survives the upgrade. Check the database separately after uninstalling; uninstall and upgrade behavior on a second machine has not yet been verified. Back up the database before any uninstall test with data you want to keep.
+## What the smoke test covers
 
-The app's current update endpoint is `127.0.0.1:8123` on the machine running it. Copying this MSI to another machine does not give that machine a remote update service.
+`pnpm test:desktop` extracts the portable archive and launches it with a temporary data directory. It checks that a CLI capture appears live in the desktop, a desktop capture is searchable from the CLI, and each of the six feature pages and Today render without browser errors. The test opens the More menu for the feature pages.
+
+## Manual checks
+
+Use a disposable Windows profile for install, upgrade, and uninstall testing. Close the previous window and run `lifeos stop` for that profile before switching builds so the next launch uses the intended service and client assets.
+
+1. Run Setup, open LifeOS, capture an item, and confirm search, archive, and restore. Close and reopen the app and check that the record persists.
+2. Use the installed `lifeos.exe` with the window closed. Reopen the app and check the same workspace and record. Use the CLI bundled with the tested build.
+3. Install a newer build over the older one and verify the same data opens. Test the [in-app update](UPDATES.md#test-with-a-local-canary-feed) separately. After uninstalling, record whether the data directory remains.
+4. Repeat installation and persistence on a second machine. To test Windows sign-in startup, enable it in the Workspace menu, sign out and back in, and verify that the local service starts in the background without opening the desktop.
+
+The portable smoke test and manual checklist cover different entry points. Installer-over-installer behavior, second-machine behavior, and live Windows sign-in acceptance are tracked in the [reliability backlog](../TODO.md).

@@ -1,4 +1,4 @@
-"""Applies the Tauri SQL migrations to an in-memory SQLite DB.
+"""Applies the local service's SQL migrations to an in-memory SQLite DB.
 
 Catches syntax errors, constraint mistakes and column drift without booting the
 app. Usage: uv run --no-project scripts/check_migration.py

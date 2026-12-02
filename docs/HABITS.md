@@ -18,6 +18,6 @@ lifeos --json goal-show GOAL_ID
 lifeos habit-log HABIT_ID 35 2026-07-15 TASK_ID GOAL_ID
 ```
 
-For a habit with a saved goal link, `lifeos habit-log HABIT_ID 35 2026-07-15` applies the entry to its active linked goals whose date range includes that day. Use the general `lifeos query` and `lifeos run` commands with the `habits`, `goals`, or `activity` namespaces for goal creation, corrections, explicit activity IDs, additional goal links, and standalone goal readings. See `lifeos help` for syntax.
+For a habit with a saved goal link, `lifeos habit-log HABIT_ID 35 2026-07-15` applies the entry to its active linked goals whose date range includes that day. Generic reads include `habits.details`, `goals.details`, and `activity`. Use `lifeos run` with `goals.save` to save a goal, `habits.save` to set its links from a habit, and `activity.log` for an explicit activity ID, goal list, or standalone goal reading. Use `activity.edit` or `activity.void` to correct a log. See [the CLI contract](CLI-ARCHITECTURE.md#cli-contract) for command syntax.
 
 `pnpm test:productivity` runs the isolated habit/progress regression suite alongside the existing checks. Tests use temporary databases, never the user's existing data.

@@ -1,7 +1,7 @@
-"""Inspects a LifeOS dev database: applied migrations and row counts.
+"""Inspects a LifeOS database: applied migrations and row counts.
 
 Usage:
-  uv run --no-project scripts/inspect_db.py            # current app identifier
+  uv run --no-project scripts/inspect_db.py            # default Windows profile
   uv run --no-project scripts/inspect_db.py path/to.db
 """
 

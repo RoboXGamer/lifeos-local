@@ -1,7 +1,8 @@
-"""Resets the local LifeOS dev database.
+"""Resets the LifeOS database in the default Windows profile.
 
-Run this after changing an already-applied migration in dev. Never edit a
-migration that shipped: add a new one instead.
+The installed app and desktop development can share this profile. Close the
+desktop and run `lifeos stop` for the default profile before resetting it.
+Keep applied migrations immutable and add new files for schema changes.
 
 Usage: uv run --no-project scripts/reset-db.py
 """
@@ -27,7 +28,7 @@ for path in found:
             path.replace(backup)
             print(f"moved  {path.name} -> {backup.name}")
         except PermissionError:
-            print(f"locked {path.name}: stop `pnpm tauri dev` and run again")
+            print(f"locked {path.name}: close the desktop, run `lifeos stop` for the default profile, and try again")
             sys.exit(1)
     else:
         path.unlink(missing_ok=True)

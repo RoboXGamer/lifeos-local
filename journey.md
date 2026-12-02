@@ -2,6 +2,8 @@
 
 A local-first desktop app I'm building for myself. One place for my life data, running on my machine, not in someone's cloud.
 
+This is the build history. See the [README](README.md) for the current stack and commands.
+
 ---
 
 ## The Goal
@@ -13,7 +15,7 @@ A local-first desktop app I'm building for myself. One place for my life data, r
 
 _Detailed product vision: coming in a later entry._
 
-## Why This Stack
+## Why I Chose the Original Stack
 
 - **Tauri v2** — real native shell, small binary, offline-first. Rejected Electron (too heavy), PWA (no real native access), Capacitor (mobile-first).
 - **Solid 2 RC** — fine-grained reactivity, no virtual DOM. Fewer moving parts than React for a state-heavy app.
@@ -46,7 +48,7 @@ _20:09 · the loop is wired, nothing to update yet_
 
 **48 minutes in — The port**
 _20:34 · the real app, minus the cloud_
-- Brought the real LifeOS interface over and deleted the cloud layer outright: no server, no login, no sync.
+- Brought the hosted LifeOS interface over and replaced Convex and Better Auth with SQLite and a local profile.
 - One SQLite file now backs a single reactive store: reads are memos, writes go to disk and reload the store.
 - Swapped TanStack Router for Solid Router, so the whole stack is Solid-native again.
 - Next: walk the real flow on desktop — capture, areas, item families, today, archive and restore.
@@ -103,7 +105,7 @@ These timestamps show when changes were committed; they don't establish start ti
 
 ## Ground Rules I'm Keeping
 
-- Local-first or nothing. No feature ships that needs a server.
+- Local-first or nothing. The app works with an on-device service and database.
 - Pin versions. Upgrade deliberately, not by accident.
 - No library before the problem exists.
 - Ship a working window before shipping features.
@@ -115,3 +117,11 @@ These timestamps show when changes were committed; they don't establish start ti
 Stepped back to rethink LifeOS's data model: keep a small, opinionated set of item types so people can capture life without designing their own database. Explored an immutable event log for future automation, formulas and relationships, and optional add-ons for domains like finance.
 
 Researched local AI capture, model formats and inference speed, then benchmarked local Qwen and LFM alongside hosted models on 12 synthetic Hindi, Hinglish and English captures. Muse Glimmer passed 12/12 selected checks in one run but took 56 seconds; faster models made extraction mistakes. The benchmark is small, so the model choice still needs more testing. Saved the architecture draft, test prompt and benchmark results for the next session.
+
+[Architecture research draft](docs/ARCHITECTURE-RETHINK-DRAFT.md) · [Benchmark prompt](docs/LIFEOS-MODEL-TEST-PROMPT.md) · [Benchmark results](docs/benchmarks)
+
+## November 20, 2026 · Electrobun port
+
+Replaced the Tauri desktop shell with a Zig shell using Electrobun and WebView2 while keeping the Solid interface and Bun service. Moved the ten SQLite migration files to `server/migrations` and checked that their bytes still matched. Added the Windows Setup bundle and an Electrobun updater. A local canary upgraded from 0.1.1 to 0.1.2 and reopened an existing SQLite record after relaunch.
+
+The port landed on `main` in `0979a4d`. The [architecture guide](docs/CLI-ARCHITECTURE.md) and [update guide](docs/UPDATES.md) describe the current workflows.

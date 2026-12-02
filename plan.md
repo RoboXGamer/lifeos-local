@@ -1,16 +1,14 @@
-# LifeOS: next milestones
+# LifeOS product milestones
 
-Updated: 2026-10-29. Status: first local implementations of all seven milestones are built on dev. Checked tasks below describe implemented behavior; unchecked tasks are follow-up scope.
+The first local implementations of all eight milestones are on `main`. Checked tasks describe implemented behavior. Each milestone includes an acceptance scenario, and unchecked items describe follow-up scope.
 
-The previous plan is complete per the project owner and is replaced by this roadmap. The existing Solid 2 interface, Tauri desktop shell, local service, CLI, SQLite database, and shared mutation boundary are the starting point.
+The current app uses the Solid 2 interface, Zig/Electrobun desktop shell, and shared Bun service and SQLite database. [Desktop and service architecture](docs/CLI-ARCHITECTURE.md)
 
 **Product direction:** LifeOS remembers what happened, turns commitments into actions, handles repeat work, and helps choose what deserves attention next.
 
-## Build order and first release
+## Current baseline
 
-Build milestones 1-3 for daily usefulness, then 4-5 for project intelligence, then 6 for client obligations. Milestone 7 connects the results to the existing Today experience.
-
-The first implementation includes reusable templates, durable recurring tasks, three automation recipes, manual project checkpoints, read-only repository intelligence, a reviewed obligations ledger, and evidence-based Today suggestions. The engines are deterministic and local; model providers and automatic editor/browser instrumentation remain follow-up work.
+The app includes reusable templates, durable recurring tasks, three automation recipes, manual project checkpoints, read-only repository reviews, a reviewed obligations ledger, evidence-based Today suggestions, and habit and goal tracking. The engines use local records and deterministic rules. [Productivity guide](docs/PRODUCTIVITY.md) · [Habits guide](docs/HABITS.md)
 
 ## 1. Templates: repeat a useful structure
 
@@ -130,11 +128,11 @@ The first implementation includes reusable templates, durable recurring tasks, t
 - Share the project/source pipeline between Context Resurrection and Graveyard Intelligence; reuse its provenance model for Promise-to-Payment. Avoid separate AI memory systems for each feature.
 - Start source retrieval with simple local search; evaluate [SQLite FTS5](https://www.sqlite.org/fts5.html) when source volume warrants it. A vector database is not a prerequisite.
 - Keep local capture, recurrence, rules, and accepted records functional offline. AI enriches evidence; it must not manufacture history, payment status, or completed work. Show source freshness and analysis/model provenance.
-- Preserve the existing navigation: templates in creation flows, recurrence in the item inspector, automations in workspace settings, project intelligence on project views, and actionable exceptions in Today.
-- Verify each milestone with its stated scenario, relevant domain tests, and desktop/CLI behavior before marking it complete. This document is a plan, not evidence that the new features have shipped.
+- Keep templates in creation flows, recurrence in the item inspector, feature pages under More, and actionable exceptions in Today.
+- Use each milestone's scenario, the relevant domain tests, and desktop and CLI checks for acceptance.
 
 ## Explicitly later
 
-Local verification passes: typecheck, all twelve isolated domain suites, production client/service build, authenticated live updates, compiled CLI workflows/background scheduling/restart, and native desktop capture in both directions plus six productivity pages. The habit-to-goal activity scenario is covered by domain and compiled-service tests; desktop verification covers navigation and rendering. Tests use temporary data. Packaged upgrade/installation, second-machine behavior, Windows sign-in, and real-repository revival trials remain separate acceptance work.
+The [README checks](README.md#checks) cover the domain rules, compiled service, and packaged desktop. Installer and upgrade acceptance, second-machine behavior, Windows sign-in, and real-repository revival trials still need follow-up. [Reliability backlog](TODO.md) · [Windows acceptance](docs/WINDOWS-TESTING.md)
 
 A public template marketplace, universal app/activity recording, a general visual workflow builder, autonomous external messaging/payments, and automatic repository rewrites are outside these initial milestones. Add integrations only when a real daily workflow requires them.

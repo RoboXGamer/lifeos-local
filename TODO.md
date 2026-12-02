@@ -1,6 +1,6 @@
 # LifeOS reliability and CLI TODOs
 
-Audit of the current checkout, 2026-10-31. Items below are open; an unchecked item is not a claim that a fix has shipped. This is a code audit, not an exhaustive runtime certification. References point to current implementation, and suspected behavior is labeled for verification. Keep personal data untouched while investigating.
+Reliability and CLI follow-up from the October 2026 audit, reviewed against `main` on 2026-12-02. Checked entries record implementation visible in the code. Open runtime checks are listed with the relevant work.
 
 ## P0 — writes and transport
 
@@ -17,7 +17,7 @@ Audit of the current checkout, 2026-10-31. Items below are open; an unchecked it
 - [ ] **T08: Handle service/client version mismatch.** `server/launcher.mjs` discovers an existing process by PID and a successful workspace query but does not compare its protocol/build compatibility; `service.json` has a constant version. An older background service may be reused after an installer update. Add an explicit compatibility handshake and safe restart/error path without terminating unrelated processes or losing in-flight work.
 - [ ] **T09: Make updates and multi-step workflows explicit.** `src/pages/Obligations.tsx` now reports when a source was saved but extraction failed and retains the source for retry; the domain deduplicates the same source by kind/content. Verify this in the desktop, then audit other multi-step workflows for partial commits and safe retry.
 - [ ] **T10: Decide and implement stale-write behavior.** Item, Area and Workspace updates accept `expectedUpdatedAt` (`src/local/api.ts`) but do not compare it before writing. Concurrent windows/CLI can overwrite newer changes. Either enforce conflict detection with an actionable UI/CLI error, or explicitly document a deliberate last-write-wins policy and its consequences.
-- [ ] **T11: Refresh date-sensitive views across midnight.** `src/pages/Today.tsx` captures `localDateKey()` once when the page is created, so a long-running window can show the previous day after midnight. Refresh the task date and create action in local time without disturbing unsaved inputs; keep habit timezone behavior intact.
+- [x] **T11: Refresh Today's date from the shared clock.** Today derives its task date and create action from a clock that polls once a minute and supplies the same clock to habit check-ins. The open-window midnight check is tracked in V02. [Today page](src/pages/Today.tsx)
 - [ ] **T12: Review snapshot cost and failure behavior.** Every successful mutation broadcasts a full serialized store snapshot (`server/backend.mjs`). Check behavior with realistic data volume, slow clients and concurrent writes; optimize only if evidence justifies it, while preserving transaction ordering, workspace boundaries and live updates.
 
 ## P1 — form drafts and selection scope
@@ -41,6 +41,5 @@ Goal: every supported LifeOS feature has a documented, non-interactive, machine-
 ## P2 — verification and remaining acceptance
 
 - [ ] **V01: Cover the actual desktop transport path.** Existing domain suites call APIs directly; `scripts/test_habits_service.mjs` calls the CLI; `scripts/test_live_server.mjs` sends its mutation through `/api`. Add focused coverage that invokes the real Solid client server-function mutation with form-shaped arguments and verifies service persistence, plus failure/rollback cases. Use isolated data; do not run tests against the user's database.
-- [ ] **V02: Update the existing desktop smoke for navigation.** `scripts/test_desktop_cli.mjs` still looks for all feature routes as `a.nav-button`, but the redesign moved several destinations into More. Update the existing smoke to follow the actual navigation and cover the important create/edit flows; do not infer working forms merely from page rendering.
-- [ ] **V03: Complete installation/upgrade acceptance.** Verify packaged upgrade, long-running service replacement, restart and persistence using isolated or backed-up data, and separately check another machine and Windows sign-in startup. Existing domain and navigation results do not establish these outcomes.
-- [ ] **V04: Keep the TODO status and roadmap honest.** Update this file when each item is actually implemented and verified; reconcile `plan.md` and relevant docs with real scope, including the still-manual review required for older obligation follow-ups with unknown ownership.
+- [ ] **V02: Extend desktop verification beyond navigation.** The smoke test opens More for the feature routes and checks rendering. Exercise key create/edit forms and keep Today open across a local midnight to check the task date, create action, habit timezone behavior, and any unsaved drafts. [Desktop smoke test](scripts/test_desktop_cli.mjs)
+- [ ] **V03: Finish Windows acceptance.** Verify installer-over-installer upgrades, background service replacement across builds, persistence, and uninstall behavior. Test a production update feed, a second machine, and live Windows sign-in. [Windows acceptance](docs/WINDOWS-TESTING.md#manual-checks) · [Updates](docs/UPDATES.md)

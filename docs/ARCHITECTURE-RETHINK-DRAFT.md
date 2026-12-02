@@ -1,10 +1,10 @@
 # LifeOS architecture rethink — draft milestone plan
 
-**Status:** Design and implementation plan for discussion; not implemented.
+**Status:** November 2026 research draft for discussion. The event-sourced core, add-on architecture, and model-assisted capture are proposals. See [desktop and service architecture](CLI-ARCHITECTURE.md) for the implementation on `main`.
 
 **Purpose:** Establish a long-term data and feature architecture while making LifeOS easier to use, not harder to configure.
 
-**Relationship to existing roadmap:** This is a separate draft. It does not claim that the current [`plan.md`](../plan.md) has been replaced or that its existing features have been migrated.
+**Product milestones:** [`plan.md`](../plan.md) tracks the existing workflows and their follow-up work.
 
 **Revision:** Section 4A proposes a concrete fixed model. Section 4B compares d1, a small span extractor, and an existing local LFM3 structured-output model. The user's preferred direction is **one model call directly to the fixed output**, not a multi-model or semantic-parser pipeline. This is a proposed architecture with explicit test gates, not implemented product behaviour.
 
@@ -26,9 +26,9 @@ The product is extensible like a game with add-ons: a small core provides shared
 6. **Local by default.** Basic capture, viewing and manual editing work without AI or an internet connection. Optional local AI helps interpret and retrieve; it is not the only path.
 7. **Truthful history.** Record meaningful changes with their source and time. Imported current state is not a fabricated historical timeline.
 
-## 2. Current baseline and why it needs rethinking
+## 2. November 2026 baseline
 
-The existing item system is the starting point, not a feature to discard. The `items` table already has a workspace, optional type, title, description, area, parent item, tags and task/money fields. Types are fixed to Task, Note, Event, Expense and Income ([schema](../src-tauri/migrations/0002_lifeos.sql), [types](../src/local/types.ts)). The UI and CLI can capture an initially untyped item; current area assignment requires a type ([API](../src/local/api.ts)).
+The proposed design starts from the existing item system. The `items` table has a workspace, optional type, title, description, area, parent item, tags and task/money fields. The fixed types are Task, Note, Event, Expense and Income. The UI and CLI can capture an initially untyped item. Area assignment requires a type. [Schema](../server/migrations/0002_lifeos.sql) · [Types](../src/local/types.ts) · [API](../src/local/api.ts)
 
 The local service is the shared write boundary for desktop and CLI; SQLite transactions and live snapshots already exist ([service design](CLI-ARCHITECTURE.md), [storage](../server/storage.mjs)). Preserve that single authority while changing its internals. No second backend is needed.
 
@@ -38,10 +38,10 @@ The recent features are useful evidence, not constraints on the new architecture
 |---|---|
 | Item hierarchy and tags | Useful for organizing, but a single `parentId` and tags do not fully express independently shared context. |
 | Ordinary Expense/Income item | `amount` is `REAL`, with Planned/Spent or Expected/Received; the item schema does not record currency. The simple state cannot by itself describe a partial payment against an expected total. |
-| Promise-to-payment | Separate engagement, source, commitment, invoice, payment and allocation tables; payments also create ordinary financial items ([migration](../src-tauri/migrations/0007_obligations.sql)). This needs a clear single authority, not two amounts that can drift. |
+| Promise-to-payment | Separate engagement, source, commitment, invoice, payment and allocation tables; payments also create ordinary financial items ([migration](../server/migrations/0007_obligations.sql)). This needs a clear single authority, not two amounts that can drift. |
 | Habits and goals | Separate habit, goal and activity records already distinguish planned activity, actual activity and outcome, including corrections ([habits guide](HABITS.md)). Reassess the ownership and reuse of these concepts. |
-| Projects | A project is currently registered against an item; its sources and checkpoints are separate tables ([migration](../src-tauri/migrations/0006_projects.sql)). |
-| Automation events | `itemMutationEvents` provides identity/provenance for specific automation inputs. It is not a complete, replayable event store ([migration](../src-tauri/migrations/0009_feature_integrations.sql), [implementation](../src/local/automations.ts)). |
+| Projects | Projects are registered against items, with separate tables for sources and checkpoints. [Migration](../server/migrations/0006_projects.sql) |
+| Automation events | `itemMutationEvents` stores identity and provenance for specific automation inputs. [Migration](../server/migrations/0009_feature_integrations.sql) · [Implementation](../src/local/automations.ts) |
 | State delivery | The current `DbState` snapshot explicitly lists feature-specific collections ([store](../src/local/store.ts)). That couples core delivery to every feature; benchmark a more modular read boundary before claiming scale. |
 
 The repository currently enforces a 500-items-per-workspace V1 limit ([API](../src/local/api.ts)); long-term capacity and full-snapshot costs need measurement, not assumptions. Existing event items are currently displayed using the shared date field; a date-only value must not be mistaken for a confirmed meeting time or duration.

@@ -1,6 +1,6 @@
 # Productivity and local intelligence
 
-These are the first local implementations of the seven milestones in [the plan](../plan.md). They use the existing local service and SQLite database. Repository reports and suggestions use recorded evidence and deterministic rules; no AI provider or external account is required.
+These workflows use the shared local service and SQLite database. Repository reports and suggestions use recorded evidence and deterministic rules. They work without an AI provider or external account. See [Habits and progress](HABITS.md) for the activity and goal workflows, and [product milestones](../plan.md) for follow-up scope.
 
 ## Templates
 
@@ -62,7 +62,7 @@ Dismiss, snooze, annotate a correction, and reset saved preferences. New source 
 
 ## CLI
 
-The CLI exposes the same records and operations as the desktop. Run `lifeos help` for signatures. `--json` returns complete data.
+The CLI works with the same records and service as the desktop. Run `lifeos help` for command syntax and use `--json` for machine-readable results. See the [CLI contract](CLI-ARCHITECTURE.md#cli-contract) for coverage and scoping limits.
 
 ```text
 lifeos --json templates
@@ -79,21 +79,10 @@ lifeos project-resume PROJECT_ID
 lifeos project-report PROJECT_ID
 ```
 
-`lifeos query QUERY_NAME [ARGS_JSON]` and `lifeos run OPERATION_NAME ARGS_JSON` expose the feature APIs without duplicating business logic. Both inject the selected workspace; mutation names are restricted to feature namespaces. Examples include `automations.recipes`, `automations.runs`, `projects.sources`, `obligations.details`, `recurrence.save`, and `attention.feedback`. Scheduler test clocks and startup filesystem paths are not remote parameters.
+`lifeos query QUERY_NAME [ARGS_JSON]` and `lifeos run OPERATION_NAME ARGS_JSON` expose selected feature APIs and supply the selected workspace ID. Query names include `automations.recipes`, `automations.runs`, `projects.sources`, and `obligations.details`. Mutation names include `recurrence.save` and `attention.feedback`.
 
 ## Verification
 
-The productivity runner includes eleven isolated domain/integration suites. The cross-feature suite exercises templates and recurrence through automation rules, automation action suppression, quick/structured checkpoint parity, accepted obligation amendment/cancellation/supersession, customized/completed task preservation, injected late failures, retries, workspace isolation, and restart persistence. Migration checks cover both the original schema and pre-integration follow-ups with unknown ownership.
+Run `pnpm check:fast` for typechecking and the twelve isolated domain and integration suites. The cross-feature suite exercises templates and recurrence through automation rules, automation action suppression, quick/structured checkpoint parity, accepted obligation amendment/cancellation/supersession, customized/completed task preservation, injected late failures, retries, workspace isolation, and restart persistence. Migration checks cover both the original schema and pre-integration follow-ups with unknown ownership.
 
-The existing local acceptance checks cover typecheck, the bundled service build, authenticated live updates, the compiled CLI/background-service/restart scenario, and native desktop capture in both directions plus all six productivity pages. Packaged installation/upgrade, another machine, real sign-in startup, and a three-real-repository revival trial remain separate acceptance work. Passing these scenarios does not establish universal cross-feature synchronization.
-
-```text
-pnpm typecheck
-pnpm test:productivity
-node scripts/build-service.mjs
-node scripts/test_live_server.mjs
-node scripts/test_productivity_service.mjs
-node scripts/test_desktop_cli.mjs
-```
-
-The domain suite uses isolated temporary databases and includes rollback, duplicate/retry protection, workspace isolation, migration from the original schema, full workspace cleanup, and restart persistence. The compiled-service check exercises all seven feature areas without a desktop window. Desktop checks use a separate test app identifier. No test enables real sign-in startup or modifies the user's production database.
+The [README checks](../README.md#checks) also cover the compiled service, authenticated live updates, CLI productivity and habit workflows, and the packaged desktop. The desktop smoke test uses a temporary data directory and covers two-way capture and page rendering. Installer upgrade, second-machine behavior, and live sign-in startup are covered by the [Windows acceptance checklist](WINDOWS-TESTING.md#manual-checks). The real three-repository revival trial remains open.
